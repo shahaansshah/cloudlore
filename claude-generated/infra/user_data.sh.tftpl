@@ -1,0 +1,120 @@
+#!/bin/bash
+# First-boot setup for the Lore server. Terraform fills in the $${...} values;
+# cloud-init runs this once, as root, on the server's first boot.
+# Progress log on the server: /var/log/cloudlore-setup.log
+set -euo pipefail
+exec > >(tee -a /var/log/cloudlore-setup.log) 2>&1
+echo "== cloudlore setup starting: $(date -Is)"
+
+REGION="${region}"
+export DEBIAN_FRONTEND=noninteractive
+
+# --- Packages: Docker, jq, AWS CLI ------------------------------------------
+apt-get update -y
+apt-get install -y docker.io jq curl
+systemctl enable --now docker
+snap install aws-cli --classic
+AWS=/snap/bin/aws
+
+# --- Tailscale: join the tailnet, enable Tailscale SSH ----------------------
+curl -fsSL https://tailscale.com/install.sh | sh
+TS_KEY=$($AWS ssm get-parameter --region "$REGION" --name "${ts_key_param}" \
+  --with-decryption --query Parameter.Value --output text)
+tailscale up --auth-key="$TS_KEY" --hostname="${tailscale_hostname}" --ssh
+unset TS_KEY
+
+# --- Lore settings ------------------------------------------------------------
+mkdir -p /etc/cloudlore /var/lib/lore/certs /var/lib/lore/cache
+cat > /etc/cloudlore/lore.env <<'ENVFILE'
+${lore_env}
+ENVFILE
+chmod 600 /etc/cloudlore/lore.env
+echo "$REGION" > /etc/cloudlore/region
+echo "${image_param}" > /etc/cloudlore/image-param
+
+# --- Helper: get/renew the TLS certificate from Tailscale ---------------------
+# Requires "HTTPS Certificates" to be enabled in the Tailscale admin console
+# (DNS page). Prints "changed" when the certificate on disk was replaced.
+cat > /usr/local/bin/cloudlore-cert <<'SCRIPT'
+#!/bin/bash
+set -euo pipefail
+DIR=/var/lib/lore/certs
+NAME=$(tailscale status --json | jq -r '.Self.DNSName' | sed 's/\.$//')
+BEFORE=$(sha256sum "$DIR/server.crt" 2>/dev/null | cut -d' ' -f1 || true)
+tailscale cert --cert-file "$DIR/server.crt" --key-file "$DIR/server.key" "$NAME" >&2
+chmod 600 "$DIR/server.key"
+AFTER=$(sha256sum "$DIR/server.crt" | cut -d' ' -f1)
+if [ "$BEFORE" != "$AFTER" ]; then echo changed; fi
+SCRIPT
+chmod 755 /usr/local/bin/cloudlore-cert
+
+# --- Helper: run the Lore container -------------------------------------------
+# Reads the image name from Parameter Store on every start (that's how
+# upgrades work). Host networking: Lore's ports are only reachable through
+# Tailscale because the AWS security group blocks them from the internet.
+cat > /usr/local/bin/cloudlore-run <<'SCRIPT'
+#!/bin/bash
+set -euo pipefail
+REGION=$(cat /etc/cloudlore/region)
+IMAGE=$(/snap/bin/aws ssm get-parameter --region "$REGION" \
+  --name "$(cat /etc/cloudlore/image-param)" --query Parameter.Value --output text)
+docker pull "$IMAGE"
+exec docker run --rm --name loreserver \
+  --network host \
+  --log-driver journald \
+  --env-file /etc/cloudlore/lore.env \
+  -v /var/lib/lore/certs:/certs:ro \
+  -v /var/lib/lore/cache:/srv/cache \
+  "$IMAGE"
+SCRIPT
+chmod 755 /usr/local/bin/cloudlore-run
+
+# --- systemd: Lore service + weekly certificate renewal -----------------------
+cat > /etc/systemd/system/lore.service <<'UNIT'
+[Unit]
+Description=Lore server (Docker container)
+Requires=docker.service
+After=docker.service tailscaled.service network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStartPre=/usr/local/bin/cloudlore-cert
+ExecStartPre=-/usr/bin/docker rm -f loreserver
+ExecStart=/usr/local/bin/cloudlore-run
+ExecStop=/usr/bin/docker stop loreserver
+Restart=always
+RestartSec=15
+TimeoutStartSec=600
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+cat > /etc/systemd/system/lore-cert-renew.service <<'UNIT'
+[Unit]
+Description=Renew the Lore TLS certificate from Tailscale; restart Lore if it changed
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash -c 'if /usr/local/bin/cloudlore-cert | grep -q changed; then systemctl restart lore; fi'
+UNIT
+
+cat > /etc/systemd/system/lore-cert-renew.timer <<'UNIT'
+[Unit]
+Description=Weekly Lore certificate renewal check
+
+[Timer]
+OnCalendar=weekly
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
+
+systemctl daemon-reload
+systemctl enable --now lore-cert-renew.timer
+systemctl enable --now --no-block lore.service
+
+echo "== cloudlore setup finished: $(date -Is)"
+echo "   Lore status: systemctl status lore    Logs: journalctl -u lore -f"

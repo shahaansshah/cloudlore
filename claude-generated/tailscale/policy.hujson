@@ -1,0 +1,43 @@
+// Tailscale access policy for the Lore server.
+// Paste into the Tailscale admin console > Access controls (merging with
+// anything already there), and replace the example emails.
+{
+  // Who may apply the tag the server's auth key uses.
+  "tagOwners": {
+    "tag:lore-server": ["autogroup:admin"],
+  },
+
+  // People who may use Lore. Add collaborators' Tailscale login emails here.
+  "groups": {
+    "group:lore-users": [
+      "you@example.com",
+      "collaborator@example.com",
+    ],
+  },
+
+  "grants": [
+    // Lore users can reach only the Lore ports on the server:
+    // 41337 UDP (QUIC) + TCP (gRPC), 41339 TCP (health check).
+    {
+      "src": ["group:lore-users"],
+      "dst": ["tag:lore-server"],
+      "ip":  ["udp:41337", "tcp:41337", "tcp:41339"],
+    },
+    // You (admins) can reach everything on your own devices and the server.
+    {
+      "src": ["autogroup:admin"],
+      "dst": ["*"],
+      "ip":  ["*"],
+    },
+  ],
+
+  // Only admins may SSH into the server (as the ubuntu user, or root).
+  "ssh": [
+    {
+      "action": "check",
+      "src":    ["autogroup:admin"],
+      "dst":    ["tag:lore-server"],
+      "users":  ["ubuntu", "root"],
+    },
+  ],
+}

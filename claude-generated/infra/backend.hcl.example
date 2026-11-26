@@ -1,0 +1,4 @@
+# Copy to backend.hcl (git-ignored) after running bootstrap/, then:
+#   terraform init -backend-config=backend.hcl
+bucket = "cloudlore-tfstate-REPLACE_WITH_BOOTSTRAP_OUTPUT"
+region = "us-east-1"

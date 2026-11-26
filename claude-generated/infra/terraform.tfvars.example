@@ -1,0 +1,17 @@
+# Copy to terraform.tfvars (git-ignored) and fill in.
+
+region = "us-east-1"
+
+# Tailscale admin console > Settings > Keys > Generate auth key:
+#   Reusable: off   Pre-approved: on   Tags: tag:lore-server
+# (Or leave this out and set the TF_VAR_tailscale_auth_key environment variable.)
+tailscale_auth_key = "tskey-auth-REPLACE_ME"
+
+# Optional cost alerts.
+# budget_email       = "you@example.com"
+# budget_monthly_usd = 30
+
+# Defaults you might change:
+# lore_version   = "0.13.0"
+# instance_type  = "t3.small"   # t3.medium if Lore runs out of memory
+# root_volume_gb = 20
