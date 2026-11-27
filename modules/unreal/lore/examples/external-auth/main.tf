@@ -13,7 +13,7 @@ module "lore" {
   environment           = "prod"
   container_image       = var.container_image
   allowed_ingress_cidrs = var.allowed_ingress_cidrs
-  instance_type         = "c8gd.8xlarge"
+  instance_type         = "c8gn.large"
 
   enable_otel_sidecar = true
 

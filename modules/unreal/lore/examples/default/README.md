@@ -4,7 +4,7 @@ Write tier + 2 edge pods with Cloud Map service discovery. No auth.
 
 ## What it creates
 
-- Write tier: ECS on c8gd.8xlarge with S3+DynamoDB storage, Cloud Map registration
+- Write tier: ECS on c8g~~d.8x~~n.large with S3+DynamoDB storage, Cloud Map registration
 - Edge pod 1: EC2 with NVMe cache in AZ-a
 - Edge pod 2: EC2 with NVMe cache in AZ-b
 - Cloud Map private DNS for edge pod → write tier discovery
