@@ -7,7 +7,7 @@ set -euo pipefail
 
 CLUSTER="${1:-lore-dev-cluster}"
 SERVICE="${2:-lore-dev-loreserver}"
-REGION="${3:-us-west-2}"
+REGION="${3:-us-east-2}"
 
 TASK_ARN=$(aws ecs list-tasks --cluster "$CLUSTER" --service-name "$SERVICE" \
   --desired-status RUNNING --query 'taskArns[0]' --output text --region "$REGION")
