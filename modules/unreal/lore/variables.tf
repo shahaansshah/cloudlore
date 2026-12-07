@@ -286,7 +286,7 @@ variable "enable_force_destroy" {
 variable "enable_deletion_protection" {
   description = "Enable deletion protection on DynamoDB tables. Disable for test environments."
   type        = bool
-  default     = true
+  default     = false
   nullable    = false
 }
 

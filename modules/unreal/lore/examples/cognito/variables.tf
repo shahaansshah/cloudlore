@@ -16,7 +16,7 @@ variable "allowed_ingress_cidrs" {
 variable "enable_deletion_protection" {
   description = "Enable deletion protection on DynamoDB tables"
   type        = bool
-  default     = true
+  default     = false
 }
 
 variable "enable_force_destroy" {
