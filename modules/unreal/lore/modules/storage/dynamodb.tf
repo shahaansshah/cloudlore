@@ -41,6 +41,24 @@ resource "aws_dynamodb_table" "fragment_metadata" {
   tags = merge(var.tags, { Name = "${var.name_prefix}-fragment-metadata" })
 }
 
+# Required by loreserver 0.9.0+, replacing fragment_metadata above.
+resource "aws_dynamodb_table" "fragment_state" {
+  #checkov:skip=CKV_AWS_119: AWS-managed encryption (default) sufficient — KMS CMK adds cost with no security benefit for metadata
+  name         = "${var.name_prefix}-fragment-state"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "hash"
+
+  attribute {
+    name = "hash"
+    type = "B"
+  }
+
+  point_in_time_recovery { enabled = true }
+  deletion_protection_enabled = var.enable_deletion_protection
+
+  tags = merge(var.tags, { Name = "${var.name_prefix}-fragment-state" })
+}
+
 resource "aws_dynamodb_table" "mutable_store" {
   #checkov:skip=CKV_AWS_119: AWS-managed encryption (default) sufficient — KMS CMK adds cost with no security benefit for branch state
   name         = "${var.name_prefix}-mutable-typed-store"
