@@ -46,7 +46,7 @@ variable "ca_certificate_pem" {
 variable "instance_type" {
   description = "EC2 instance type. c8gd.8xlarge minimum for full bandwidth (32 vCPU exempts internet egress cap)."
   type        = string
-  default     = "c8gn.large"
+  default     = "c8gd.large"
   nullable    = false
 }
 

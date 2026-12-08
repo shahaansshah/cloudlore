@@ -13,7 +13,7 @@ module "lore" {
   environment           = "dev"
   container_image       = var.container_image
   allowed_ingress_cidrs = var.allowed_ingress_cidrs
-  instance_type         = "c8gn.large"
+  instance_type         = "c8gd.large"
 
   enable_deletion_protection = false
   enable_force_destroy       = true

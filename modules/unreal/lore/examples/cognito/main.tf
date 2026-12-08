@@ -20,7 +20,11 @@ module "lore" {
   environment           = "prod"
   container_image       = var.container_image
   allowed_ingress_cidrs = var.allowed_ingress_cidrs
-  instance_type         = "c8gn.large"
+  instance_type         = "c8gd.large"
+
+  # suggested to be added by Claude
+  container_memory_reservation = 2560
+  cache_max_size_bytes         = 94000000000 # 80% of the 118 GB disk
 
   auth_mode           = "cognito"
   enable_otel_sidecar = true
