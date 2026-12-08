@@ -4,6 +4,7 @@ export const handler = async (event) => {
     claimsAndScopeOverrideDetails: {
       accessTokenGeneration: {
         claimsToAddOrOverride: {
+          aud: clientId,
           env: process.env.ENVIRONMENT || "production",
           name: clientId,
           preferred_username: clientId,

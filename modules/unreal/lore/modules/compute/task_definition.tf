@@ -7,8 +7,14 @@ locals {
     { name = "LORE__SERVER__AUTH__JWT_ISSUER", value = var.auth_jwt_issuer },
   ] : []
 
-  auth_audience_env = length(var.auth_jwt_audience) > 0 ? [
-    { name = "LORE__SERVER__AUTH__JWT_AUDIENCE", value = join(",", var.auth_jwt_audience) }
+  # Lore expects a list here, which it only accepts as indexed env vars: NAME[0], NAME[1], ...
+  auth_audience_env = [
+    for i, audience in var.auth_jwt_audience : { name = "LORE__SERVER__AUTH__JWT_AUDIENCE[${i}]", value = audience }
+  ]
+
+  # Tells clients how to log in. In cognito mode the audience is the app client ID.
+  auth_oidc_env = var.auth_mode == "cognito" ? [
+    { name = "LORE__SERVER__AUTH__OIDC__CLIENT_ID", value = var.auth_jwt_audience[0] }
   ] : []
 
   # Replication env vars — conditional on enable_replication
@@ -142,7 +148,7 @@ resource "aws_ecs_task_definition" "loreserver" {
         { name = "LORE__PLUGINS__AWS__IMMUTABLE_STORE__DYNAMODB_METADATA_TABLE", value = var.fragment_metadata_table_name },
         { name = "LORE__PLUGINS__AWS__MUTABLE_STORE__DYNAMODB_TABLE", value = var.mutable_store_table_name },
         { name = "LORE__PLUGINS__AWS__LOCK_STORE__DYNAMODB_TABLE", value = var.locks_table_name },
-      ], local.auth_env_vars, local.auth_audience_env, local.replication_env_vars)
+      ], local.auth_env_vars, local.auth_audience_env, local.auth_oidc_env, local.replication_env_vars)
 
       logConfiguration = {
         logDriver = "awslogs"

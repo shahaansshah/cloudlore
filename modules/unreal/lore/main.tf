@@ -211,7 +211,7 @@ module "compute" {
   auth_mode                          = var.auth_mode
   auth_jwk_endpoint                  = var.auth_mode == "cognito" ? module.auth[0].jwk_endpoint : var.auth_jwk_endpoint
   auth_jwt_issuer                    = var.auth_mode == "cognito" ? module.auth[0].issuer : var.auth_jwt_issuer
-  auth_jwt_audience                  = var.auth_jwt_audience
+  auth_jwt_audience                  = var.auth_mode == "cognito" ? [module.auth[0].client_id] : var.auth_jwt_audience
   deployment_minimum_healthy_percent = var.deployment_minimum_healthy_percent
   deployment_maximum_percent         = var.deployment_maximum_percent
   log_retention_days                 = var.log_retention_days
