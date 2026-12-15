@@ -53,8 +53,8 @@ resource "aws_launch_template" "ecs_instance" {
 resource "aws_autoscaling_group" "ecs" {
   name_prefix         = "${var.name_prefix}-ecs-"
   min_size            = local.asg_min_size
-  max_size            = local.asg_max_size
-  desired_capacity    = local.asg_desired_size
+  max_size            = 16
+  desired_capacity    = 1
   vpc_zone_identifier = var.private_subnet_ids
 
   launch_template {
