@@ -28,7 +28,7 @@ module "edge_pod" {
 
 ## Prerequisites
 
-- Instance type must have instance store (NVMe) — c8gd.8xlarge recommended
+- Instance type must have instance store (NVMe) — c8gd.large recommended
 - 32+ vCPU required for full internet egress bandwidth (AWS cap on <32 vCPU instances)
 
 <!-- BEGIN_TF_DOCS -->
@@ -89,7 +89,7 @@ No modules.
 | <a name="input_write_tier_dns"></a> [write\_tier\_dns](#input\_write\_tier\_dns) | DNS name of the write tier (Cloud Map). Used for both gRPC branch resolution (:41337) and QUIC replication (:41340). | `string` | n/a | yes |
 | <a name="input_allowed_ingress_cidrs"></a> [allowed\_ingress\_cidrs](#input\_allowed\_ingress\_cidrs) | CIDRs allowed to reach the edge pod (QUIC:41337, gRPC:41337, HTTP:41339) | `list(string)` | `[]` | no |
 | <a name="input_hmac_key"></a> [hmac\_key](#input\_hmac\_key) | 64-char hex HMAC key for presigned URLs. Generated if null. | `string` | `null` | no |
-| <a name="input_instance_type"></a> [instance\_type](#input\_instance\_type) | EC2 instance type. c8gd.8xlarge minimum for full bandwidth (32 vCPU exempts internet egress cap). | `string` | `"c8gd.8xlarge"` | no |
+| <a name="input_instance_type"></a> [instance\_type](#input\_instance\_type) | EC2 instance type. c8gd.large x 16 minimum for full bandwidth (32 vCPU exempts internet egress cap). | `string` | `"c8gd.large"` | no |
 | <a name="input_name_prefix"></a> [name\_prefix](#input\_name\_prefix) | Name prefix for all resources created by this module | `string` | `"edge"` | no |
 | <a name="input_tags"></a> [tags](#input\_tags) | Tags to apply to all resources | `map(string)` | `{}` | no |
 
