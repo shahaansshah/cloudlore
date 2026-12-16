@@ -77,5 +77,9 @@ docker run -d --name edge-pod \
 # --- Tailscale setup ---
 %{ if tailscale_auth_key != "" ~}
 curl -fsSL https://tailscale.com/install.sh | sh
+echo 'net.ipv4.ip_forward = 1' | tee -a /etc/sysctl.d/99-tailscale.conf
+echo 'net.ipv6.conf.all.forwarding = 1' | tee -a /etc/sysctl.d/99-tailscale.conf
+sysctl -p /etc/sysctl.d/99-tailscale.conf
 tailscale up --auth-key='${tailscale_auth_key}'
+tailscale set --advertise-routes="$INSTANCE_IP/32"
 %{ endif ~}
