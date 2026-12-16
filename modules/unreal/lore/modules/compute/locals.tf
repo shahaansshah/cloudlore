@@ -9,6 +9,7 @@ locals {
     "m5.large"      = 6144
     "m5.xlarge"     = 13312
     "m5.2xlarge"    = 28672
+    "c8gd.large"    = 3072
     "c8gd.xlarge"   = 6144
     "c8gd.2xlarge"  = 13312
     "c8gd.4xlarge"  = 28672
@@ -37,6 +38,7 @@ locals {
     "m5.large"      = 0             # No instance store
     "m5.xlarge"     = 0             # No instance store
     "m5.2xlarge"    = 0             # No instance store
+    "c8gd.large"    = 118000000000  # 118 GB (1× NVMe)
     "c8gd.xlarge"   = 237000000000  # 237 GB (1× NVMe)
     "c8gd.2xlarge"  = 474000000000  # 474 GB (1× NVMe)
     "c8gd.4xlarge"  = 950000000000  # 950 GB (1× NVMe)
