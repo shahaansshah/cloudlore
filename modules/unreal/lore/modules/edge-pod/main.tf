@@ -187,12 +187,13 @@ resource "aws_instance" "edge" {
   vpc_security_group_ids = [aws_security_group.edge.id]
 
   user_data_base64 = base64encode(templatefile("${path.module}/userdata.sh.tpl", {
-    ecr_region      = local.ecr_region
-    ecr_registry    = local.ecr_registry
-    ca_cert_pem     = var.ca_certificate_pem
-    container_image = var.container_image
-    write_tier_dns  = var.write_tier_dns
-    hmac_key        = local.hmac_key
+    ecr_region         = local.ecr_region
+    ecr_registry       = local.ecr_registry
+    ca_cert_pem        = var.ca_certificate_pem
+    container_image    = var.container_image
+    write_tier_dns     = var.write_tier_dns
+    hmac_key           = local.hmac_key
+    tailscale_auth_key = var.tailscale_auth_key
   }))
 
   metadata_options {

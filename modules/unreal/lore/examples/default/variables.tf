@@ -12,3 +12,10 @@ variable "allowed_ingress_cidrs" {
   description = "CIDR blocks allowed to reach Lore write tier and edge pods"
   type        = list(string)
 }
+
+variable "tailscale_auth_key" {
+  description = "Tailscale auth key; empty skips Tailscale"
+  type        = string
+  default     = ""
+  sensitive   = true
+}

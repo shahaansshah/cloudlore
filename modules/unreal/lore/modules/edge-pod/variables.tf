@@ -75,3 +75,10 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "tailscale_auth_key" {
+  description = "Tailscale auth key; empty skips Tailscale"
+  type        = string
+  default     = ""
+  sensitive   = true
+}

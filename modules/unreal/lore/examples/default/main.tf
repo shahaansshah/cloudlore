@@ -44,6 +44,9 @@ module "edge_1" {
   # Trust the write tier's TLS certificate
   ca_certificate_pem = module.lore.ca_certificate_pem
 
+  # Key to automatically authorize edge pod to tailnet
+  tailscale_auth_key = var.tailscale_auth_key
+
   # Who can connect to this edge pod
   allowed_ingress_cidrs = var.allowed_ingress_cidrs
   name_prefix           = "edge-1"
@@ -59,6 +62,7 @@ module "edge_2" {
   container_image          = var.container_image
   write_tier_dns           = module.lore.write_tier_discovery_dns
   ca_certificate_pem       = module.lore.ca_certificate_pem
+  tailscale_auth_key       = var.tailscale_auth_key
   allowed_ingress_cidrs    = var.allowed_ingress_cidrs
   name_prefix              = "edge-2"
   tags                     = { Role = "edge-pod", Index = "2" }

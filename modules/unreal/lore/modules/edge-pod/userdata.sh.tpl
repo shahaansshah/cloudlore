@@ -73,3 +73,9 @@ docker run -d --name edge-pod \
   -e "LORE__MUTABLE_STORE__REMOTE__REMOTE_URL=lores://${write_tier_dns}:41337" \
   -e LORE__LOCK_STORE__MODE=local \
   ${container_image}
+
+# --- Tailscale setup ---
+%{ if tailscale_auth_key != "" ~}
+curl -fsSL https://tailscale.com/install.sh | sh
+tailscale up --auth-key='${tailscale_auth_key}'
+%{ endif ~}
