@@ -22,7 +22,9 @@ module "edge_pod" {
 
 - EC2 instance running Docker (not ECS) — independent lifecycle from write tier
 - NVMe instance store formatted as XFS and mounted at `/srv/urc`
-- Self-signed TLS cert generated at boot with instance IP as SAN
+- With `tailscale_auth_key` set, a publicly trusted certificate for the pod's `ts.net` name is issued and renewed through SSM (`renew-cert.sh`), so tailnet clients need no certificate setup. Enable MagicDNS and HTTPS Certificates for the tailnet, and connect with `lores://<hostname>.<tailnet>.ts.net:41337/`, not by IP
+- Otherwise the pod keeps the self-signed certificate generated at boot with instance IP as SAN
+- AMI and boot script changes are ignored on running pods; apply them through SSM or with `terraform apply -replace`
 - Composite storage: local NVMe cache + replicated durable backend (QUIC to write tier)
 - Remote mutable store: branch resolution proxied to write tier via gRPC+TLS
 
@@ -39,7 +41,6 @@ module "edge_pod" {
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.9 |
 | <a name="requirement_aws"></a> [aws](#requirement\_aws) | >= 5.0 |
 | <a name="requirement_random"></a> [random](#requirement\_random) | ~> 3.0 |
-| <a name="requirement_tls"></a> [tls](#requirement\_tls) | ~> 4.0 |
 
 ## Providers
 
@@ -47,7 +48,6 @@ module "edge_pod" {
 |------|---------|
 | <a name="provider_aws"></a> [aws](#provider\_aws) | >= 5.0 |
 | <a name="provider_random"></a> [random](#provider\_random) | ~> 3.0 |
-| <a name="provider_tls"></a> [tls](#provider\_tls) | ~> 4.0 |
 
 ## Modules
 
@@ -62,6 +62,7 @@ No modules.
 | [aws_iam_role_policy.ecr](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy) | resource |
 | [aws_iam_role_policy_attachment.ssm](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachment) | resource |
 | [aws_instance.edge](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/instance) | resource |
+| [aws_ssm_association.renew_cert](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ssm_association) | resource |
 | [aws_security_group.edge](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/security_group) | resource |
 | [aws_vpc_security_group_egress_rule.all](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc_security_group_egress_rule) | resource |
 | [aws_vpc_security_group_ingress_rule.client_http](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc_security_group_ingress_rule) | resource |
@@ -70,8 +71,6 @@ No modules.
 | [aws_vpc_security_group_ingress_rule.write_tier_from_edge](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc_security_group_ingress_rule) | resource |
 | [aws_vpc_security_group_ingress_rule.write_tier_from_edge_udp](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc_security_group_ingress_rule) | resource |
 | [random_id.hmac](https://registry.terraform.io/providers/hashicorp/random/latest/docs/resources/id) | resource |
-| [tls_private_key.edge](https://registry.terraform.io/providers/hashicorp/tls/latest/docs/resources/private_key) | resource |
-| [tls_self_signed_cert.edge](https://registry.terraform.io/providers/hashicorp/tls/latest/docs/resources/self_signed_cert) | resource |
 | [aws_iam_policy_document.assume](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
 | [aws_iam_policy_document.ecr](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
 | [aws_region.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/region) | data source |
@@ -88,9 +87,12 @@ No modules.
 | <a name="input_vpc_id"></a> [vpc\_id](#input\_vpc\_id) | VPC ID where the edge pod will be deployed | `string` | n/a | yes |
 | <a name="input_write_tier_dns"></a> [write\_tier\_dns](#input\_write\_tier\_dns) | DNS name of the write tier (Cloud Map). Used for both gRPC branch resolution (:41337) and QUIC replication (:41340). | `string` | n/a | yes |
 | <a name="input_allowed_ingress_cidrs"></a> [allowed\_ingress\_cidrs](#input\_allowed\_ingress\_cidrs) | CIDRs allowed to reach the edge pod (QUIC:41337, gRPC:41337, HTTP:41339) | `list(string)` | `[]` | no |
+| <a name="input_cert_renew_schedule"></a> [cert\_renew\_schedule](#input\_cert\_renew\_schedule) | SSM schedule for the certificate check | `string` | `"cron(0 8 * * ? *)"` | no |
 | <a name="input_hmac_key"></a> [hmac\_key](#input\_hmac\_key) | 64-char hex HMAC key for presigned URLs. Generated if null. | `string` | `null` | no |
 | <a name="input_instance_type"></a> [instance\_type](#input\_instance\_type) | EC2 instance type. c8gd.large x 16 minimum for full bandwidth (32 vCPU exempts internet egress cap). | `string` | `"c8gd.large"` | no |
 | <a name="input_name_prefix"></a> [name\_prefix](#input\_name\_prefix) | Name prefix for all resources created by this module | `string` | `"edge"` | no |
+| <a name="input_tailscale_auth_key"></a> [tailscale\_auth\_key](#input\_tailscale\_auth\_key) | Tailscale auth key; empty skips Tailscale | `string` | `""` | no |
+| <a name="input_tailscale_hostname"></a> [tailscale\_hostname](#input\_tailscale\_hostname) | Tailscale device name; null = name\_prefix | `string` | `null` | no |
 | <a name="input_tags"></a> [tags](#input\_tags) | Tags to apply to all resources | `map(string)` | `{}` | no |
 
 ## Outputs

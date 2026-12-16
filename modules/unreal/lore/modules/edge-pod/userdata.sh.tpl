@@ -7,6 +7,8 @@ if [[ -n "$NVME_DEV" ]]; then
   mkfs.xfs -f "$NVME_DEV"
   mkdir -p /srv/urc
   mount "$NVME_DEV" /srv/urc
+  # Remount after a reboot, before Docker starts the edge pod
+  echo "UUID=$(blkid -s UUID -o value "$NVME_DEV") /srv/urc xfs defaults,nofail,x-systemd.before=docker.service 0 2" >> /etc/fstab
   chown 65534:65534 /srv/urc
 fi
 
@@ -29,6 +31,7 @@ ${ca_cert_pem}
 CACERT
 
 # --- Self-signed cert with IP SAN (CA:FALSE) ---
+# Placeholder so the container can start; renew-cert.sh (run by SSM) replaces it.
 INSTANCE_IP=$(TOKEN=$(curl -s -X PUT "http://169.254.169.254/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 60") && \
   curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/local-ipv4)
 [[ -n "$INSTANCE_IP" ]] || { echo "FATAL: Could not retrieve instance IP from IMDS"; exit 1; }
@@ -80,6 +83,6 @@ curl -fsSL https://tailscale.com/install.sh | sh
 echo 'net.ipv4.ip_forward = 1' | tee -a /etc/sysctl.d/99-tailscale.conf
 echo 'net.ipv6.conf.all.forwarding = 1' | tee -a /etc/sysctl.d/99-tailscale.conf
 sysctl -p /etc/sysctl.d/99-tailscale.conf
-tailscale up --auth-key='${tailscale_auth_key}'
+tailscale up --auth-key='${tailscale_auth_key}' --hostname='${tailscale_hostname}'
 tailscale set --advertise-routes="$INSTANCE_IP/32"
 %{ endif ~}

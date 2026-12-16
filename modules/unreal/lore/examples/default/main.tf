@@ -50,7 +50,12 @@ module "edge_1" {
   # Who can connect to this edge pod
   allowed_ingress_cidrs = var.allowed_ingress_cidrs
   name_prefix           = "edge-1"
-  tags                  = { Role = "edge-pod", Index = "1" }
+
+  # Stable ts.net name that clients connect to
+  tailscale_hostname  = "iqbal-vcs-edge-1"
+  cert_renew_schedule = "cron(0 8 * * ? *)"
+
+  tags = { Role = "edge-pod", Index = "1" }
 }
 
 module "edge_2" {
@@ -65,5 +70,7 @@ module "edge_2" {
   tailscale_auth_key       = var.tailscale_auth_key
   allowed_ingress_cidrs    = var.allowed_ingress_cidrs
   name_prefix              = "edge-2"
+  tailscale_hostname       = "iqbal-vcs-edge-2"
+  cert_renew_schedule      = "cron(0 9 * * ? *)"
   tags                     = { Role = "edge-pod", Index = "2" }
 }

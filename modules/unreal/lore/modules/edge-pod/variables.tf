@@ -82,3 +82,16 @@ variable "tailscale_auth_key" {
   default     = ""
   sensitive   = true
 }
+
+variable "tailscale_hostname" {
+  description = "Tailscale device name, the first label of the pod's ts.net address. Null = name_prefix."
+  type        = string
+  default     = null
+}
+
+variable "cert_renew_schedule" {
+  description = "SSM schedule for the certificate check. Give each pod its own time so restarts don't overlap."
+  type        = string
+  default     = "cron(0 8 * * ? *)"
+  nullable    = false
+}
