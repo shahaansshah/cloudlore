@@ -177,6 +177,7 @@ module "compute" {
   dynamodb_table_arns = [
     module.data.fragments_table_arn,
     module.data.fragment_metadata_table_arn,
+    module.data.fragment_state_table_arn,
     module.data.mutable_store_table_arn,
     module.data.locks_table_arn,
   ]
@@ -196,7 +197,7 @@ module "compute" {
   container_image              = var.container_image
   fragment_bucket_name         = module.data.fragment_bucket_name
   fragments_table_name         = module.data.fragments_table_name
-  fragment_metadata_table_name = module.data.fragment_metadata_table_name
+  fragment_state_table_name    = module.data.fragment_state_table_name
   mutable_store_table_name     = module.data.mutable_store_table_name
   locks_table_name             = module.data.locks_table_name
 

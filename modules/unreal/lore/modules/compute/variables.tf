@@ -98,8 +98,8 @@ variable "fragments_table_name" {
   type        = string
 }
 
-variable "fragment_metadata_table_name" {
-  description = "DynamoDB fragment metadata table name"
+variable "fragment_state_table_name" {
+  description = "DynamoDB fragment state table name"
   type        = string
 }
 
