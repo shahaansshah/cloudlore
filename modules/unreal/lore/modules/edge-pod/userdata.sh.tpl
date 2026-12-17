@@ -2,15 +2,36 @@
 set -euo pipefail
 
 # --- NVMe setup ---
-NVME_DEV=$(lsblk -dpno NAME,MODEL | grep "Instance Storage" | awk '{print $1}' | head -1)
-if [[ -n "$NVME_DEV" ]]; then
-  mkfs.xfs -f "$NVME_DEV"
-  mkdir -p /srv/urc
-  mount "$NVME_DEV" /srv/urc
-  # Remount after a reboot, before Docker starts the edge pod
-  echo "UUID=$(blkid -s UUID -o value "$NVME_DEV") /srv/urc xfs defaults,nofail,x-systemd.before=docker.service 0 2" >> /etc/fstab
-  chown 65534:65534 /srv/urc
-fi
+# Runs on every boot, before Docker: a stop/start returns a blank instance
+# store, while a reboot keeps the filesystem and its cache.
+cat > /usr/local/sbin/edge-cache-mount.sh <<'MOUNTSCRIPT'
+#!/bin/bash
+set -euo pipefail
+DEV=$(lsblk -dpno NAME,MODEL | awk '/Instance Storage/ && !found {print $1; found=1}')
+[[ -n "$DEV" ]] || exit 0
+mountpoint -q /srv/urc && exit 0
+blkid "$DEV" >/dev/null || mkfs.xfs "$DEV"
+mkdir -p /srv/urc
+mount "$DEV" /srv/urc
+chown 65534:65534 /srv/urc
+MOUNTSCRIPT
+chmod 755 /usr/local/sbin/edge-cache-mount.sh
+
+cat > /etc/systemd/system/edge-cache.service <<'UNIT'
+[Unit]
+Description=Format (if blank) and mount the edge pod cache disk
+Before=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/edge-cache-mount.sh
+
+[Install]
+RequiredBy=docker.service
+UNIT
+systemctl daemon-reload
+systemctl enable --now edge-cache.service
 
 # --- Docker + ECR login (retry — NAT gateway may not be ready on first boot) ---
 dnf clean all
