@@ -19,6 +19,10 @@ terraform init
 terraform apply
 ```
 
+## Repository
+
+If `repository_name` is set in `terraform.tfvars`, a one-shot `create-repository` container in the write tier task creates that repository when the task starts. Existing repositories are left untouched, and changing the name does not delete the old one. `terraform apply` does not wait for it: check the `create-repository` stream in the `/ecs/lore-dev-loreserver` log group.
+
 ## Connect
 
 ```bash

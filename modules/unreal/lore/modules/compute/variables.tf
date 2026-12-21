@@ -88,6 +88,25 @@ variable "container_image" {
   type        = string
 }
 
+variable "repository_name" {
+  description = "Lore repository to create on the write tier. Null skips creation."
+  type        = string
+  default     = null
+}
+
+variable "lore_cli_version" {
+  description = "Lore CLI release used to create the repository. Match the server image version."
+  type        = string
+  default     = "0.12.0"
+  nullable    = false
+}
+
+variable "lore_cli_sha256" {
+  description = "SHA-256 of the Lore CLI Linux archive. Only needed for versions without a built-in checksum."
+  type        = string
+  default     = null
+}
+
 variable "fragment_bucket_name" {
   description = "S3 fragment bucket name (for LORE__* env vars)"
   type        = string

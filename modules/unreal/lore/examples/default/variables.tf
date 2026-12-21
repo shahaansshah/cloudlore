@@ -8,6 +8,12 @@ variable "container_image" {
   }
 }
 
+variable "repository_name" {
+  description = "Lore repository to create on the write tier; null skips creation"
+  type        = string
+  default     = null
+}
+
 variable "allowed_ingress_cidrs" {
   description = "CIDR blocks allowed to reach Lore write tier and edge pods"
   type        = list(string)

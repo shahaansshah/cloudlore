@@ -14,6 +14,7 @@ module "lore" {
   container_image       = var.container_image
   allowed_ingress_cidrs = var.allowed_ingress_cidrs
   instance_type         = "c8gd.large"
+  repository_name       = var.repository_name
 
   enable_deletion_protection = false
   enable_force_destroy       = true
