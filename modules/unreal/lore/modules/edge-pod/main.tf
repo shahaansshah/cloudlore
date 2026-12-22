@@ -167,7 +167,6 @@ resource "aws_instance" "edge" {
     write_tier_dns     = var.write_tier_dns
     hmac_key           = local.hmac_key
     tailscale_auth_key = var.tailscale_auth_key
-    tailscale_hostname = coalesce(var.tailscale_hostname, var.name_prefix)
   }), "\r\n", "\n"))
 
   metadata_options {
