@@ -2,12 +2,12 @@ output "write_tier_dns" {
   value = module.lore.write_tier_discovery_dns
 }
 
-output "edge_1_ip" {
-  value = module.edge_1.private_ip
+output "router_instance_id" {
+  value = module.router.instance_id
 }
 
-output "edge_2_ip" {
-  value = module.edge_2.private_ip
+output "router_private_ip" {
+  value = module.router.private_ip
 }
 
 output "ca_certificate_pem" {

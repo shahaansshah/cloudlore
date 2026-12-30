@@ -15,13 +15,12 @@ variable "repository_name" {
 }
 
 variable "allowed_ingress_cidrs" {
-  description = "CIDR blocks allowed to reach Lore write tier and edge pods"
+  description = "CIDR blocks allowed to reach the Lore write tier"
   type        = list(string)
 }
 
 variable "tailscale_auth_key" {
-  description = "Tailscale auth key; empty skips Tailscale"
+  description = "Tailscale auth key for the subnet router"
   type        = string
-  default     = ""
   sensitive   = true
 }

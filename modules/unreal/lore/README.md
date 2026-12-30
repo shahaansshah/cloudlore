@@ -17,17 +17,17 @@ cd examples/default
 terraform init && terraform apply
 ```
 
-Connect:
+Connect over Tailscale (see [examples/default](examples/default/) for setup):
 
 ```bash
-lore clone lores://<edge_pod_ip>:41337/my-repo
+lore clone lores://write-tier.lore-dev.internal:41337/my-repo
 ```
 
 ## Examples
 
 | Example | What it adds |
 |---------|--------------|
-| [default](examples/default/) | 2 edge pods + durable backend |
+| [default](examples/default/) | Tailscale subnet router + durable backend, no edge pods |
 | [cognito](examples/cognito/) | + Cognito auth, X-Ray tracing, deletion protection |
 | [external-auth](examples/external-auth/) | + External IdP (Okta, Azure AD, etc.) |
 | [minimal](examples/minimal/) | Backend only, no edge pods (dev/test) |

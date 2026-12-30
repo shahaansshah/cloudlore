@@ -2,14 +2,14 @@
 
 The write tier's server certificate lasts **one year from the day it was created**.
 The CA that signs it lasts 10 years. Renewing only the server certificate keeps the
-same CA, so **collaborators and edge pods need no changes**.
+same CA, so **collaborators need no changes**.
 
 Renew about a month before it expires. If it has already expired, the same steps
 apply, but connections fail until you finish.
 
 ## 1. Check the expiry date (optional)
 
-With Tailscale connected and the subnet route in place, run in Git Bash:
+With Tailscale connected and the router's route approved, run in Git Bash:
 
 ```bash
 openssl s_client -connect write-tier.lore-dev.internal:41337 -alpn h2 </dev/null 2>/dev/null \
@@ -46,5 +46,4 @@ Then push or pull from Lore Desktop.
 
 ## When the CA expires (10 years)
 
-Replace the CA too, then update the edge pods' copy of it and send every
-collaborator a newly generated `install-lore-certificate.cmd`.
+Replace the CA too, then send every collaborator a newly generated `install-lore-certificate.cmd`.
