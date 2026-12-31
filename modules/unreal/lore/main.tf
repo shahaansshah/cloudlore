@@ -177,6 +177,7 @@ module "compute" {
   dynamodb_table_arns = [
     module.data.fragments_table_arn,
     module.data.fragment_metadata_table_arn,
+    module.data.fragment_state_table_arn,
     module.data.mutable_store_table_arn,
     module.data.locks_table_arn,
   ]
@@ -193,12 +194,15 @@ module "compute" {
   asg_desired_size             = var.asg_desired_size
 
   # Phase 5B: ECS service
-  container_image              = var.container_image
-  fragment_bucket_name         = module.data.fragment_bucket_name
-  fragments_table_name         = module.data.fragments_table_name
-  fragment_metadata_table_name = module.data.fragment_metadata_table_name
-  mutable_store_table_name     = module.data.mutable_store_table_name
-  locks_table_name             = module.data.locks_table_name
+  container_image           = var.container_image
+  repository_name           = var.repository_name
+  lore_cli_version          = var.lore_cli_version
+  lore_cli_sha256           = var.lore_cli_sha256
+  fragment_bucket_name      = module.data.fragment_bucket_name
+  fragments_table_name      = module.data.fragments_table_name
+  fragment_state_table_name = module.data.fragment_state_table_name
+  mutable_store_table_name  = module.data.mutable_store_table_name
+  locks_table_name          = module.data.locks_table_name
 
   # Phase 6: Security & Observability
   tls_certificate_secret_arn         = var.tls_certificate_secret_arn

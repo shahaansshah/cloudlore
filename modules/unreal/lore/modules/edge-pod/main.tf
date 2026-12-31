@@ -22,34 +22,6 @@ resource "random_id" "hmac" {
 }
 
 # =============================================================================
-# TLS — Self-signed cert (CA:FALSE, IP SAN)
-# =============================================================================
-
-resource "tls_private_key" "edge" {
-  algorithm   = "ECDSA"
-  ecdsa_curve = "P256"
-}
-
-resource "tls_self_signed_cert" "edge" {
-  private_key_pem = tls_private_key.edge.private_key_pem
-
-  subject {
-    common_name = "${var.name_prefix}-edge-pod"
-  }
-
-  validity_period_hours = 8760 # 1 year
-
-  allowed_uses = [
-    "digital_signature",
-    "key_encipherment",
-    "server_auth",
-  ]
-
-  # IP SAN added after instance creation via userdata (openssl regeneration)
-  # This cert is a fallback — userdata generates the real cert with IP SAN
-}
-
-# =============================================================================
 # Security Group
 # =============================================================================
 
@@ -186,14 +158,16 @@ resource "aws_instance" "edge" {
   iam_instance_profile   = aws_iam_instance_profile.edge.name
   vpc_security_group_ids = [aws_security_group.edge.id]
 
-  user_data_base64 = base64encode(templatefile("${path.module}/userdata.sh.tpl", {
-    ecr_region      = local.ecr_region
-    ecr_registry    = local.ecr_registry
-    ca_cert_pem     = var.ca_certificate_pem
-    container_image = var.container_image
-    write_tier_dns  = var.write_tier_dns
-    hmac_key        = local.hmac_key
-  }))
+  # Strip CRLF in case the template was checked out on Windows.
+  user_data_base64 = base64encode(replace(templatefile("${path.module}/userdata.sh.tpl", {
+    ecr_region         = local.ecr_region
+    ecr_registry       = local.ecr_registry
+    ca_cert_pem        = var.ca_certificate_pem
+    container_image    = var.container_image
+    write_tier_dns     = var.write_tier_dns
+    hmac_key           = local.hmac_key
+    tailscale_auth_key = var.tailscale_auth_key
+  }), "\r\n", "\n"))
 
   metadata_options {
     http_endpoint = "enabled"
@@ -207,4 +181,11 @@ resource "aws_instance" "edge" {
   }
 
   tags = merge(var.tags, { Name = "${var.name_prefix}-edge-pod" })
+
+  # Running pods are never replaced or restarted by a new AMI or boot script
+  # edit; the instance-store cache would be lost. Apply those through SSM, or
+  # force a rebuild with `terraform apply -replace=...`.
+  lifecycle {
+    ignore_changes = [ami, user_data_base64]
+  }
 }

@@ -44,9 +44,9 @@ variable "ca_certificate_pem" {
 # =============================================================================
 
 variable "instance_type" {
-  description = "EC2 instance type. c8gd.8xlarge minimum for full bandwidth (32 vCPU exempts internet egress cap)."
+  description = "EC2 instance type. c8gd.large x 16 for full bandwidth (32 vCPU exempts internet egress cap)."
   type        = string
-  default     = "c8gd.8xlarge"
+  default     = "c8gd.large"
   nullable    = false
 }
 
@@ -74,4 +74,18 @@ variable "tags" {
   description = "Tags to apply to all resources"
   type        = map(string)
   default     = {}
+}
+
+variable "tailscale_auth_key" {
+  description = "Tailscale auth key; empty skips Tailscale"
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "cert_renew_schedule" {
+  description = "SSM schedule for the certificate check. Give each pod its own time so restarts don't overlap."
+  type        = string
+  default     = "cron(0 8 * * ? *)"
+  nullable    = false
 }

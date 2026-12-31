@@ -23,6 +23,45 @@ locals {
     { name = "LORE__TOPOLOGY__FIXED__PEERS", value = jsonencode([for peer in var.replication_peers : { address = split(":", peer)[0], port = tonumber(split(":", peer)[1]), locality = "same_region" }]) },
   ] : []) : []
 
+  # One-shot sidecar that creates the Lore repository (conditional on repository_name)
+  lore_cli_target = "${local.is_arm64 ? "aarch64" : "x86_64"}-unknown-linux-gnu"
+  lore_cli_checksums = {
+    "0.12.0/aarch64-unknown-linux-gnu" = "306717855dcf04318477a53c6d105e1ce1c90faf17962261f2db6faf5f41a10d"
+    "0.12.0/x86_64-unknown-linux-gnu"  = "27c312c4e3ddce160bbbce7356fba5698fdecead049bf4b4c704174c3d9a8f28"
+  }
+  lore_cli_sha256 = try(coalesce(var.lore_cli_sha256, lookup(local.lore_cli_checksums, "${var.lore_cli_version}/${local.lore_cli_target}", null)), "")
+
+  repository_container = var.repository_name != null ? [{
+    name              = "create-repository"
+    image             = "public.ecr.aws/docker/library/buildpack-deps:trixie-curl"
+    essential         = false
+    command           = ["bash", "-c", replace(file("${path.module}/templates/create_repository.sh"), "\r\n", "\n")]
+    memoryReservation = 64
+
+    dependsOn = [
+      { containerName = "init-certs", condition = "SUCCESS" },
+      { containerName = "loreserver", condition = "START" },
+    ]
+
+    environment = [
+      { name = "REPOSITORY_NAME", value = var.repository_name },
+      { name = "LORE_CLI_VERSION", value = var.lore_cli_version },
+      { name = "LORE_CLI_SHA256", value = local.lore_cli_sha256 },
+      { name = "LORE_CLI_TARGET", value = local.lore_cli_target },
+    ]
+
+    mountPoints = [{ sourceVolume = "certs", containerPath = "/certs", readOnly = true }]
+
+    logConfiguration = {
+      logDriver = "awslogs"
+      options = {
+        "awslogs-group"         = aws_cloudwatch_log_group.loreserver.name
+        "awslogs-region"        = data.aws_region.current.name
+        "awslogs-stream-prefix" = "create-repository"
+      }
+    }
+  }] : []
+
   # ADOT sidecar container definition
   otel_container = var.enable_otel_sidecar ? [{
     name              = "aws-otel-collector"
@@ -139,7 +178,7 @@ resource "aws_ecs_task_definition" "loreserver" {
         { name = "LORE__LOCK_STORE__MODE", value = "aws" },
         { name = "LORE__PLUGINS__AWS__IMMUTABLE_STORE__S3_BUCKET", value = var.fragment_bucket_name },
         { name = "LORE__PLUGINS__AWS__IMMUTABLE_STORE__DYNAMODB_FRAGMENTS_TABLE", value = var.fragments_table_name },
-        { name = "LORE__PLUGINS__AWS__IMMUTABLE_STORE__DYNAMODB_METADATA_TABLE", value = var.fragment_metadata_table_name },
+        { name = "LORE__PLUGINS__AWS__IMMUTABLE_STORE__DYNAMODB_FRAGMENT_STATE_TABLE", value = var.fragment_state_table_name },
         { name = "LORE__PLUGINS__AWS__MUTABLE_STORE__DYNAMODB_TABLE", value = var.mutable_store_table_name },
         { name = "LORE__PLUGINS__AWS__LOCK_STORE__DYNAMODB_TABLE", value = var.locks_table_name },
       ], local.auth_env_vars, local.auth_audience_env, local.replication_env_vars)
@@ -154,9 +193,19 @@ resource "aws_ecs_task_definition" "loreserver" {
       }
     }],
 
+    # Repository creation (conditional)
+    local.repository_container,
+
     # ADOT sidecar (conditional)
     local.otel_container
   ))
 
   tags = var.tags
+
+  lifecycle {
+    precondition {
+      condition     = var.repository_name == null || local.lore_cli_sha256 != ""
+      error_message = "No built-in checksum for this lore_cli_version. Set lore_cli_sha256 to the SHA-256 of the Linux CLI archive for your architecture."
+    }
+  }
 }

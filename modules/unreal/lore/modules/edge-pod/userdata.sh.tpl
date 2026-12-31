@@ -2,13 +2,36 @@
 set -euo pipefail
 
 # --- NVMe setup ---
-NVME_DEV=$(lsblk -dpno NAME,MODEL | grep "Instance Storage" | awk '{print $1}' | head -1)
-if [[ -n "$NVME_DEV" ]]; then
-  mkfs.xfs -f "$NVME_DEV"
-  mkdir -p /srv/urc
-  mount "$NVME_DEV" /srv/urc
-  chown 65534:65534 /srv/urc
-fi
+# Runs on every boot, before Docker: a stop/start returns a blank instance
+# store, while a reboot keeps the filesystem and its cache.
+cat > /usr/local/sbin/edge-cache-mount.sh <<'MOUNTSCRIPT'
+#!/bin/bash
+set -euo pipefail
+DEV=$(lsblk -dpno NAME,MODEL | awk '/Instance Storage/ && !found {print $1; found=1}')
+[[ -n "$DEV" ]] || exit 0
+mountpoint -q /srv/urc && exit 0
+blkid "$DEV" >/dev/null || mkfs.xfs "$DEV"
+mkdir -p /srv/urc
+mount "$DEV" /srv/urc
+chown 65534:65534 /srv/urc
+MOUNTSCRIPT
+chmod 755 /usr/local/sbin/edge-cache-mount.sh
+
+cat > /etc/systemd/system/edge-cache.service <<'UNIT'
+[Unit]
+Description=Format (if blank) and mount the edge pod cache disk
+Before=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/edge-cache-mount.sh
+
+[Install]
+RequiredBy=docker.service
+UNIT
+systemctl daemon-reload
+systemctl enable --now edge-cache.service
 
 # --- Docker + ECR login (retry — NAT gateway may not be ready on first boot) ---
 dnf clean all
@@ -29,6 +52,7 @@ ${ca_cert_pem}
 CACERT
 
 # --- Self-signed cert with IP SAN (CA:FALSE) ---
+# Placeholder so the container can start; renew-cert.sh (run by SSM) replaces it.
 INSTANCE_IP=$(TOKEN=$(curl -s -X PUT "http://169.254.169.254/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 60") && \
   curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/local-ipv4)
 [[ -n "$INSTANCE_IP" ]] || { echo "FATAL: Could not retrieve instance IP from IMDS"; exit 1; }
@@ -73,3 +97,13 @@ docker run -d --name edge-pod \
   -e "LORE__MUTABLE_STORE__REMOTE__REMOTE_URL=lores://${write_tier_dns}:41337" \
   -e LORE__LOCK_STORE__MODE=local \
   ${container_image}
+
+# --- Tailscale setup ---
+%{ if tailscale_auth_key != "" ~}
+curl -fsSL https://tailscale.com/install.sh | sh
+echo 'net.ipv4.ip_forward = 1' | tee -a /etc/sysctl.d/99-tailscale.conf
+echo 'net.ipv6.conf.all.forwarding = 1' | tee -a /etc/sysctl.d/99-tailscale.conf
+sysctl -p /etc/sysctl.d/99-tailscale.conf
+tailscale up --auth-key='${tailscale_auth_key}'
+tailscale set --advertise-routes="$INSTANCE_IP/32"
+%{ endif ~}

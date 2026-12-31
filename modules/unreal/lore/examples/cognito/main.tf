@@ -1,5 +1,5 @@
 provider "aws" {
-  region = "us-west-2"
+  region = "us-east-2"
 }
 
 # This example extends the default topology (write tier + edge pods) with:
@@ -20,7 +20,7 @@ module "lore" {
   environment           = "prod"
   container_image       = var.container_image
   allowed_ingress_cidrs = var.allowed_ingress_cidrs
-  instance_type         = "c8gd.8xlarge"
+  instance_type         = "c8gd.large"
 
   auth_mode           = "cognito"
   enable_otel_sidecar = true

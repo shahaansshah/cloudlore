@@ -8,7 +8,19 @@ variable "container_image" {
   }
 }
 
+variable "repository_name" {
+  description = "Lore repository to create on the write tier; null skips creation"
+  type        = string
+  default     = null
+}
+
 variable "allowed_ingress_cidrs" {
-  description = "CIDR blocks allowed to reach Lore write tier and edge pods"
+  description = "CIDR blocks allowed to reach the Lore write tier"
   type        = list(string)
+}
+
+variable "tailscale_auth_key" {
+  description = "Tailscale auth key for the subnet router"
+  type        = string
+  sensitive   = true
 }

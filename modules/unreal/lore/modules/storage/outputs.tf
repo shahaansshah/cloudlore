@@ -28,6 +28,16 @@ output "fragment_metadata_table_arn" {
   value       = aws_dynamodb_table.fragment_metadata.arn
 }
 
+output "fragment_state_table_name" {
+  description = "DynamoDB fragment state table name"
+  value       = aws_dynamodb_table.fragment_state.name
+}
+
+output "fragment_state_table_arn" {
+  description = "DynamoDB fragment state table ARN"
+  value       = aws_dynamodb_table.fragment_state.arn
+}
+
 output "mutable_store_table_name" {
   description = "DynamoDB mutable store table name"
   value       = aws_dynamodb_table.mutable_store.name

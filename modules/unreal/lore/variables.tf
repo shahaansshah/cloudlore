@@ -77,6 +77,35 @@ variable "container_image" {
   type        = string
 }
 
+variable "repository_name" {
+  description = "Lore repository to create on the write tier at deployment. Null skips creation. Changing it creates a new repository and keeps the old one."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.repository_name == null ? true : can(regex("^[A-Za-z0-9][A-Za-z0-9_-]*$", var.repository_name))
+    error_message = "repository_name may contain only letters, digits, '-' and '_', and must start with a letter or digit."
+  }
+
+  validation {
+    condition     = var.repository_name == null ? true : var.auth_mode == "none" && var.tls_certificate_secret_arn == null
+    error_message = "Automatic repository creation requires auth_mode = 'none' and the generated TLS certificate."
+  }
+}
+
+variable "lore_cli_version" {
+  description = "Lore CLI release used to create the repository. Match the server image version."
+  type        = string
+  default     = "0.12.0"
+  nullable    = false
+}
+
+variable "lore_cli_sha256" {
+  description = "SHA-256 of the Lore CLI Linux archive. Only needed for versions without a built-in checksum."
+  type        = string
+  default     = null
+}
+
 variable "instance_type" {
   description = "EC2 instance type for ECS capacity provider"
   type        = string

@@ -12,7 +12,7 @@ resource "tls_private_key" "ca" {
 resource "tls_self_signed_cert" "ca" {
   count                 = var.tls_certificate_secret_arn == null ? 1 : 0
   private_key_pem       = tls_private_key.ca[0].private_key_pem
-  validity_period_hours = 8760
+  validity_period_hours = 87600 # 10 years: clients install the CA by hand
   is_ca_certificate     = true
 
   subject { common_name = "Lore Internal CA" }
